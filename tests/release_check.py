@@ -150,6 +150,7 @@ def main():
     ap.add_argument("--keep")
     ap.add_argument("--port", type=int, help="default: a free one")
     ap.add_argument("--serve", action="store_true")
+    ap.add_argument("--kraken", action="store_true", help="also install Kraken (about 1 GB, into the test folder) and read a page with it")
     a = ap.parse_args()
     if not a.port:
         with socket.socket() as k:
@@ -251,6 +252,17 @@ def main():
             bak = os.path.join(work, "backup", "scan é.pdf")
             ok("replacing keeps a true backup", os.path.exists(bak) and open(bak, "rb").read() == before
                and open(os.path.join(lib, "scan é.pdf"), "rb").read() != before, j and j["lines"][-3:])
+        if a.kraken:
+            web("/api/models/get-kraken", {})
+            time.sleep(1)
+            s = web.wait(lambda s: s["job"]["state"] != "running", 2400)
+            ok("Kraken can be installed", models.kraken_exe() and models.kraken_exe().startswith(work), s and s["job"]["lines"][-5:])
+            one = os.path.join(work, "one")
+            os.makedirs(os.path.join(one, "pages"))
+            shutil.copy(os.path.join(book, "pages", "0002_2.jpg"), os.path.join(one, "pages"))
+            r = subprocess.run([sys.executable, os.path.join(APP, "ocr.py"), one, "--engine", "kraken", "--device", "cpu"], capture_output=True, text=True)
+            got = os.path.join(one, "one.txt")
+            ok("Kraken reads a page", os.path.exists(got) and "Cranford" in open(got, encoding="utf-8").read(), (r.stdout + r.stderr)[-400:])
         if a.serve:
             input(f"czurscan is open at {web.base}; press Enter to stop ")
         web("/api/quit", {"force": True})

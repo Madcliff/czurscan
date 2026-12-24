@@ -42,8 +42,10 @@ def stage():
     os.makedirs(APP)
     sys.path.insert(0, ROOT)
     import models
+    os.makedirs(os.path.join(ROOT, "models"), exist_ok=True)
     for n, m in models.REGISTRY.items():
-        shutil.copy(models.get(n), os.path.join(ROOT, "models", m["file"])) if not os.path.exists(os.path.join(ROOT, "models", m["file"])) else None
+        if not os.path.exists(os.path.join(ROOT, "models", m["file"])):
+            shutil.copy(models.get(n), os.path.join(ROOT, "models", m["file"]))
         if not models._check(os.path.join(ROOT, "models", m["file"]), m["hash"]):
             sys.exit(n + ": the model file does not match its hash")
     files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()

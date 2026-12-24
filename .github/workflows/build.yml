@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           sh dist/installers/czurscan-*.sh -b -p "$RUNNER_TEMP/czurscan"
-          env -i HOME="$HOME" LANG=C.UTF-8 PATH=/usr/bin:/bin "$RUNNER_TEMP/czurscan/bin/czurscan" --self-test
+          env -i HOME="$HOME" LANG=C.UTF-8 PATH=/usr/bin:/bin "$RUNNER_TEMP/czurscan/bin/czurscan" --self-test --kraken
       - name: Install the .pkg and try it (macOS)
         if: runner.os == 'macOS'
         shell: bash
@@ -53,7 +53,7 @@ jobs:
           $p = Start-Process -Wait -PassThru $exe -ArgumentList "/S", "/InstallationType=JustMe", "/D=$env:USERPROFILE\czurscan"
           "installer ended with $($p.ExitCode)"
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-          & "$env:USERPROFILE\czurscan\Scripts\czurscan.exe" --self-test
+          & "$env:USERPROFILE\czurscan\Scripts\czurscan.exe" --self-test --kraken
           if ($LASTEXITCODE) { exit 1 }
       - uses: actions/upload-artifact@v7
         with:
