@@ -47,6 +47,7 @@ To remove it: on Windows, in *Settings > Apps*. On Linux and macOS, delete the i
 ### Downloaded only if you want them
 
 - **Kraken** (about 1 GB), a second OCR program for early modern print: *Models* tab, *Install Kraken*.
+  Not available on Macs with an Intel processor, because PyTorch no longer supports them.
 - **A vision model for the reading aid**, such as `qwen3-vl:8b` (6 GB): *Models* tab, *Download with Ollama*.
 
 ## What has been tried

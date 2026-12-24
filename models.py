@@ -10,6 +10,7 @@ The installers contain both models. Otherwise they are downloaded once into the 
 """
 import hashlib
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -114,8 +115,14 @@ def kraken_exe():
     return own if os.path.exists(own) else shutil.which("kraken")
 
 
+# PyTorch, which Kraken needs, is no longer made for Macs with an Intel processor.
+KRAKEN_POSSIBLE = not (osdep.MAC and platform.machine() == "x86_64")
+
+
 def get_kraken():
     """Install Kraken in a folder of its own, so that its many packages cannot disturb czurscan."""
+    if not KRAKEN_POSSIBLE:
+        sys.exit("Kraken cannot be installed on Macs with an Intel processor: PyTorch, which it needs, no longer supports them")
     if os.path.isdir(KRAKEN_ENV):
         shutil.rmtree(KRAKEN_ENV)   # an earlier try that did not finish, or an older version
     os.makedirs(os.path.dirname(KRAKEN_ENV), exist_ok=True)
@@ -152,7 +159,7 @@ def kraken_has_cuda():
 
 def gpu_info():
     """What hardware each kind of model can use right now."""
-    info = {"nvidia": nvidia_card(), "onnx_providers": [], "ollama": None, "kraken": bool(kraken_exe())}
+    info = {"nvidia": nvidia_card(), "onnx_providers": [], "ollama": None, "kraken": bool(kraken_exe()), "kraken_possible": KRAKEN_POSSIBLE}
     try:
         import onnxruntime as ort
         info["onnx_providers"] = ort.get_available_providers()

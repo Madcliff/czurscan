@@ -223,7 +223,8 @@ def main():
             ok("it has every page and is PDF/A", len(p.pages) == 2 * shots and p.open_metadata().pdfa_status == "2B", p.open_metadata().pdfa_status)
         toc = web("/api/toc/" + s["book"]["pdf"]["toc"]) if s["book"]["pdf"].get("toc") else {}
         found = [e.get("title") for e in toc.get("entries", [])]
-        ok("the contents page is understood", all(t in found for t, _ in BOOK), found)
+        ok("the contents page is understood", len(found) == len(BOOK) and all(t in f for (t, _), f in zip(BOOK, found)),   # OCR may add a stray mark
+           found)
         web("/api/word/start", {})
         t0, w = time.time(), {}
         while time.time() - t0 < 300:
@@ -255,7 +256,7 @@ def main():
             bak = os.path.join(work, "backup", "scan é.pdf")
             ok("replacing keeps a true backup", os.path.exists(bak) and open(bak, "rb").read() == before
                and open(os.path.join(lib, "scan é.pdf"), "rb").read() != before, j and j["lines"][-3:])
-        if a.kraken:
+        if a.kraken and models.KRAKEN_POSSIBLE:
             web("/api/models/get-kraken", {})
             time.sleep(1)
             s = web.wait(lambda s: s["job"]["state"] != "running", 2400)
