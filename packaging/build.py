@@ -135,7 +135,7 @@ def main():
     url = "file:///" + os.path.abspath(chan).replace("\\", "/").lstrip("/")
     prefix = os.path.join(DIST, "env")
     env = {**os.environ, "CONDA_OVERRIDE_GLIBC": "2.28"} if not (WIN or MAC) else dict(os.environ)
-    run(CONDA, "create", "-y", "-q", "-p", prefix, "--override-channels", "-c", url, "-c", "conda-forge", "czurscan=" + VERSION, *SPECS, env=env)
+    run(CONDA, "create", "-y", "-q", "--no-shortcuts", "-p", prefix, "--override-channels", "-c", url, "-c", "conda-forge", "czurscan=" + VERSION, *SPECS, env=env)
     third = os.path.join(DIST, "THIRD_PARTY_LICENSES.txt")
     licenses(prefix, third)
     arch = {"amd64": "x86_64", "arm64": "arm64" if MAC else "aarch64"}.get(platform.machine().lower(), platform.machine().lower())

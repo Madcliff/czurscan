@@ -126,8 +126,13 @@ def watch_stop():
     if os.environ.pop("CZURSCAN_STOP_ON_STDIN", None) is None or not WINDOWS:
         return
 
+    # Keep the pipe for ourselves: a program started from here that inherits it would hang until we stop reading.
+    pipe, nul = os.dup(0), os.open(os.devnull, os.O_RDONLY)
+    os.dup2(nul, 0)
+    os.close(nul)
+
     def wait():
-        if sys.stdin.readline().strip() == "stop":
+        if os.read(pipe, 16).strip() == b"stop":
             signal.raise_signal(signal.SIGTERM)
     threading.Thread(target=wait, daemon=True).start()
 

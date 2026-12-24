@@ -50,7 +50,11 @@ def run_tesseract(book, pages, out_pdf, out_txt, lang, jobs, pdfa=True):
         cmd = ["ocrmypdf", "-l", lang, "--output-type", "pdfa" if pdfa else "pdf", "--optimize", "1",
                "--jobs", str(jobs), "--sidecar", out_txt, src, out_pdf]
         print(" ".join(cmd))
-        subprocess.run(cmd, check=True)
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        if r.returncode:   # its own last words say more than a traceback
+            said = [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+            print(r.stdout, flush=True)
+            sys.exit(f"OCRmyPDF stopped with code {r.returncode}: " + " | ".join(said[-6:]))
 
 
 def find_font():

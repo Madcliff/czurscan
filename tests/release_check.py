@@ -215,6 +215,9 @@ def main():
         text = subprocess.run(["pdftotext", pdf, "-"], capture_output=True, text=True).stdout
         flat = " ".join(text.split())
         ok("its text is right", "kept two books" in flat and "Letters from the Harbour" in flat and "candle light" in flat, len(flat))
+        if not os.path.exists(pdf):
+            print(s and s["book"]["pdf"]["message"])
+            raise SystemExit(1)
         import pikepdf
         with pikepdf.open(pdf) as p:
             ok("it has every page and is PDF/A", len(p.pages) == 2 * shots and p.open_metadata().pdfa_status == "2B", p.open_metadata().pdfa_status)

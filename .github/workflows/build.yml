@@ -42,6 +42,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
+          rm -rf "$HOME/Applications/czurscan.app"   # from the .sh above
           installer -pkg dist/installers/czurscan-*.pkg -target CurrentUserHomeDirectory
           app=$(find "$HOME" -maxdepth 4 -path "*czurscan/bin/czurscan" | head -1); echo "$app"
           env -i HOME="$HOME" LANG=C.UTF-8 PATH=/usr/bin:/bin "$app" --self-test
