@@ -25,7 +25,8 @@ VERSION = open(os.path.join(ROOT, "VERSION")).read().strip()
 CONDA = os.environ.get("CONDA_EXE", "conda")
 
 SPECS = ["python=3.13", "numpy", "py-opencv=*=headless*", "ffmpeg=*=lgpl*", "pillow", "reportlab", "pikepdf", "img2pdf",
-         "ocrmypdf", "tesseract", "poppler", "ghostscript", "onnxruntime", "psutil", "ollama", "pip"]
+         "ocrmypdf", "fpdf2", "uharfbuzz", "pypdfium2", "pydantic",   # some builds of ocrmypdf do not ask for these
+         "tesseract", "poppler", "ghostscript", "onnxruntime", "psutil", "ollama", "pip"]
 # Windows: OpenBLAS instead of Intel's MKL, which is not free software and much larger.
 SPECS += ["libblas=*=*openblas"] if WIN else ["hunspell", "hunspell-en"]
 COPYLEFT = ("GPL", "MPL", "EPL", "CDDL")
