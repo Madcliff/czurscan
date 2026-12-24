@@ -57,6 +57,11 @@ def _paths():
 _paths()
 if os.path.isdir(os.path.join(HERE, "vendor")):
     sys.path.append(os.path.join(HERE, "vendor"))   # the Aura driver
+if MAC and (os.environ.get("TMPDIR") or "/tmp").startswith(("/tmp", "/private/tmp")):
+    # Tesseract looks for files under /tmp in the user's own temporary folder there, so use that one from the start.
+    _t = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True).stdout.strip()
+    if os.path.isdir(_t):
+        os.environ["TMPDIR"] = _t
 os.environ.setdefault("PYTHONUTF8", "1")   # for the scripts czurscan starts: UTF-8 files on every system
 
 
