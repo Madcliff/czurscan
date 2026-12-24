@@ -1,0 +1,33 @@
+# Arch Linux package that uses the system's own programs:  cd packaging/arch && makepkg -si
+pkgname=czurscan
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Scan books with CZUR scanners and clean up PDFs, with local models only"
+arch=('any')
+url="https://github.com/Madcliff/czurscan"
+license=('AGPL-3.0-or-later')
+depends=('python' 'python-numpy' 'python-opencv' 'python-pillow' 'python-reportlab' 'python-pikepdf' 'python-psutil'
+         'img2pdf' 'ocrmypdf' 'tesseract' 'tesseract-data-eng' 'poppler' 'ghostscript')
+optdepends=('python-onnxruntime-cpu: flatten curved pages with the AADD model'
+            'python-onnxruntime-cuda: the same on an NVIDIA card'
+            'tesseract-data-lat: Latin for Tesseract'
+            'ollama: optional reading aid from a local vision model'
+            'libnotify: a notification when a start from the menu fails'
+            'hunspell: list words that no dictionary knows in the report of the Word file'
+            'v4l-utils: for check_hardware.sh'
+            'usbutils: for check_hardware.sh')
+
+package() {
+  local app="$pkgdir/usr/lib/czurscan" src="$startdir/../.."
+  install -d "$app/tests" "$app/vendor"
+  install -m644 "$src"/*.py "$src/README.md" "$app/"
+  install -m755 "$src"/*.sh "$app/"
+  install -m644 "$src"/tests/*.py "$src/tests/sample_text.txt" "$app/tests/"
+  cp -r "$src/fonts" "$app/"
+  cp -r "$src/vendor/czuraura" "$app/vendor/"
+  find "$app" -name __pycache__ -prune -exec rm -r {} +
+  install -Dm644 "$src/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$src/vendor/czuraura/LICENSE-MIT" "$pkgdir/usr/share/licenses/$pkgname/czuraura-LICENSE-MIT"
+  install -Dm755 "$startdir/czurscan.sh" "$pkgdir/usr/bin/czurscan"
+  install -Dm644 "$startdir/czurscan.desktop" "$pkgdir/usr/share/applications/czurscan.desktop"
+}

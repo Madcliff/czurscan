@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+/models/*.onnx
+/models/*.mlmodel
+/dist/
+/build/
+/BUNDLED
+.venv/

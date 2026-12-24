@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.conda.org/menuinst-1.schema.json",
+  "menu_name": "czurscan",
+  "menu_items": [{
+    "name": "czurscan",
+    "description": "Scan books and clean up PDFs",
+    "icon": "{{ MENU_DIR }}/czurscan.{{ ICON_EXT }}",
+    "activate": false,
+    "terminal": false,
+    "command": ["{{ PYTHON }}", "{{ PREFIX }}/share/czurscan/app/launch.py", "--desktop"],
+    "platforms": {
+      "linux": {"Categories": ["Graphics", "Scanning", "Office"]},
+      "osx": {"CFBundleName": "czurscan", "CFBundleIdentifier": "io.github.madcliff.czurscan"},
+      "win": {"command": ["{{ PREFIX }}\\pythonw.exe", "{{ PREFIX }}\\share\\czurscan\\app\\launch.py", "--desktop"], "desktop": true}
+    }
+  }]
+}

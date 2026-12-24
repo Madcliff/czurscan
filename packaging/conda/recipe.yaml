@@ -1,0 +1,26 @@
+# The conda package that the installers are built from: the app, its models and fonts, and the menu entry.
+# Built by packaging/build.py, which puts the files in dist/app first.
+context:
+  version: ${{ env.get("CZURSCAN_VERSION") }}
+package:
+  name: czurscan
+  version: ${{ version }}
+source:
+  path: ../../dist/app
+  use_gitignore: false
+build:
+  number: 0
+  noarch: python
+  script: python install.py
+  python:
+    entry_points:
+      - czurscan = czurscan_launch:main
+requirements:
+  host:
+    - python >=3.12
+  run:
+    - python >=3.12
+about:
+  license: AGPL-3.0-or-later
+  license_file: LICENSE
+  summary: Scan books with CZUR scanners and clean up PDFs, with local models only

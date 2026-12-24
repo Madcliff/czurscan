@@ -1,0 +1,16 @@
+# To run czurscan from source (the installers contain all of this): pip install -r requirements.txt
+numpy
+opencv-python-headless
+pillow
+onnxruntime
+img2pdf
+reportlab
+pikepdf
+ocrmypdf
+psutil
+# Programs, from your system's package manager:
+#   Arch:   tesseract tesseract-data-eng poppler ghostscript hunspell hunspell-en_us
+#   Debian: tesseract-ocr poppler-utils ghostscript hunspell hunspell-en-us
+#   macOS:  brew install tesseract poppler ghostscript hunspell
+# Optional: ollama (reading aid); v4l-utils and usbutils (only for check_hardware.sh)
+# scipy is only for tests/make_synthetic.py

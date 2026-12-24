@@ -1,0 +1,98 @@
+# Builds the installer on every system, installs it there, and tries it with a made-up book.
+# A tag such as v0.2.0 also makes a draft release with the files.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-version: latest
+          activate-environment: ""
+          auto-activate-base: true
+      - name: Build
+        shell: bash -el {0}
+        run: |
+          conda install -y -q -n base -c conda-forge rattler-build constructor pyyaml
+          python packaging/build.py
+      - name: Install and try it (Linux, macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          sh dist/installers/czurscan-*.sh -b -p "$RUNNER_TEMP/czurscan"
+          env -i HOME="$HOME" LANG=C.UTF-8 PATH=/usr/bin:/bin "$RUNNER_TEMP/czurscan/bin/czurscan" --self-test
+      - name: Install the .pkg and try it (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          installer -pkg dist/installers/czurscan-*.pkg -target CurrentUserHomeDirectory
+          app=$(find "$HOME" -maxdepth 4 -path "*czurscan/bin/czurscan" | head -1); echo "$app"
+          env -i HOME="$HOME" LANG=C.UTF-8 PATH=/usr/bin:/bin "$app" --self-test
+      - name: Install and try it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem dist/installers/*.exe).FullName
+          $p = Start-Process -Wait -PassThru $exe -ArgumentList "/S", "/InstallationType=JustMe", "/D=$env:USERPROFILE\czurscan"
+          "installer ended with $($p.ExitCode)"
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          & "$env:USERPROFILE\czurscan\Scripts\czurscan.exe" --self-test
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/installers/czurscan-*
+            dist/THIRD_PARTY_LICENSES.txt
+          compression-level: 0
+          retention-days: 5
+  distributions:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:11", "ubuntu:22.04", "fedora:latest", "archlinux:latest", "opensuse/leap:15.6"]
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: ubuntu-24.04, path: got}
+      - run: |
+          docker run --rm --network none -v "$PWD/got:/got:ro" ${{ matrix.image }} bash -c \
+            'sh /got/installers/czurscan-*.sh -b -p /opt/czurscan && /opt/czurscan/bin/czurscan --self-test'
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, distributions]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {path: got}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out
+          for d in got/*; do
+            mv "$d"/installers/czurscan-* out/
+            mv "$d/THIRD_PARTY_LICENSES.txt" "out/THIRD_PARTY_LICENSES-$(basename "$d").txt"
+          done
+          cd out && sha256sum * > SHA256SUMS.txt && cd ..
+          gh release create "$GITHUB_REF_NAME" --draft --title "czurscan ${GITHUB_REF_NAME#v}" --generate-notes out/*

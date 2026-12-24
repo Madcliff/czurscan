@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=czurscan
+Comment=Scan books and clean up PDFs
+Exec=czurscan --desktop
+Terminal=false
+Categories=Graphics;Scanning;Office;
