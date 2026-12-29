@@ -234,6 +234,28 @@ def main():
             time.sleep(1)
         ok("the Word file is made", w.get("last") and web("/word/text", raw=True)[:2] == b"PK", w.get("job"))
 
+        # A second book from photos with a phone's names; page 3 of the camera's folder as HEIC.
+        phone = os.path.join(work, "phone")
+        os.makedirs(phone)
+        shutil.copy(os.path.join(HERE, "sample.heic"), os.path.join(phone, "IMG_10.HEIC"))
+        cv2.imwrite(os.path.join(phone, "IMG_9.png"), cv2.imread(os.path.join(work, "camera", "page_0002.jpg")))
+        second = os.path.join(work, "From photos")
+        r = web("/api/from-photos", {"folder": phone, "book": second, "height": 200})
+        t0 = time.time()
+        while time.time() - t0 < 120:
+            w = web("/api/word")["job"]
+            if w["state"] != "running":
+                break
+            time.sleep(0.5)
+        ok("photos become a book, HEIC too", r.get("ok") and w["state"] == "done" and w["result"]["pages"] == 2, w)
+        r = subprocess.run([sys.executable, os.path.join(APP, "process.py"), "run", second], capture_output=True, text=True)
+        made = sorted(os.listdir(os.path.join(second, "pages")))
+        ok("with two pages per photo", made == ["0001_1.jpg", "0001_2.jpg", "0002_1.jpg", "0002_2.jpg"], (made, (r.stdout + r.stderr)[-300:]))
+        r = subprocess.run([sys.executable, os.path.join(APP, "ocr.py"), second], capture_output=True, text=True)
+        text = subprocess.run(["pdftotext", os.path.join(second, "From photos.pdf"), "-"], capture_output=True, text=True).stdout
+        spots = [" ".join(text.split()).find(t) for t in ("kept two books", "The Bridge and the Ford")]
+        ok("in the right order, with text", 0 <= spots[0] < spots[1], (spots, (r.stdout + r.stderr)[-300:]))
+
         # Library: a copy, and a replacement with a verified backup, on PDFs of the raw shots.
         import img2pdf
         lib = os.path.join(work, "library")

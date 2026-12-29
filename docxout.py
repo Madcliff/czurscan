@@ -267,7 +267,7 @@ def report(paras, facts, path, text_name):
         if facts["troubled"]:
             T("The second reading ran on or repeated itself on " + ", ".join(L[i] for i in facts["troubled"]) + ". There the Word file keeps the PDF's words. Read these pages with care.")
         if opened:
-            T(f"The Word file has the {'reading aid' if facts['use'] == 'aid' else 'PDF'}'s words here. They can be decided on the Words tab; then make the Word file again.")
+            T(f"The Word file has the {'reading aid' if facts['use'] == 'aid' else 'PDF'}'s words here. They can be decided on the Check text tab; then make the Word file again.")
             body.append(table(["Page", "PDF", "Reading aid"], [[L[i], a, b] for i, a, b in opened], [1500, 3930, 3930]))
         else:
             T("Every difference between the two readings has been decided.")

@@ -1,12 +1,12 @@
 # Arch Linux package that uses the system's own programs:  cd packaging/arch && makepkg -si
 pkgname=czurscan
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Scan books with CZUR scanners and clean up PDFs, with local models only"
 arch=('any')
 url="https://github.com/Madcliff/czurscan"
 license=('AGPL-3.0-or-later')
-depends=('python' 'python-numpy' 'python-opencv' 'python-pillow' 'python-reportlab' 'python-pikepdf' 'python-psutil'
+depends=('python' 'python-numpy' 'python-opencv' 'python-pillow' 'python-pillow-heif' 'python-reportlab' 'python-pikepdf' 'python-psutil'
          'img2pdf' 'ocrmypdf' 'tesseract' 'tesseract-data-eng' 'poppler' 'ghostscript')
 optdepends=('python-onnxruntime-cpu: flatten curved pages with the AADD model'
             'python-onnxruntime-cuda: the same on an NVIDIA card'
@@ -22,7 +22,7 @@ package() {
   install -d "$app/tests" "$app/vendor"
   install -m644 "$src"/*.py "$src/README.md" "$app/"
   install -m755 "$src"/*.sh "$app/"
-  install -m644 "$src"/tests/*.py "$src/tests/sample_text.txt" "$app/tests/"
+  install -m644 "$src"/tests/*.py "$src/tests/sample_text.txt" "$src/tests/sample.heic" "$app/tests/"
   cp -r "$src/fonts" "$app/"
   cp -r "$src/vendor/czuraura" "$app/vendor/"
   find "$app" -name __pycache__ -prune -exec rm -r {} +

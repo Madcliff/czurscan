@@ -7,7 +7,10 @@
 
 Tabs:
   Scan      live view, capture by pedal / Space / button, each page as it is processed,
-            redo, drop or restore a shot, make the PDF (Tesseract or Kraken, optional reading aid)
+            redo, drop or restore a shot, optional reading aid; or start from a PDF or a folder of photos
+  Export    make the PDF (Tesseract or Kraken) and the Word file
+  Check text  decide the words where two readings differ
+  Review    page warnings and tables of contents
   Library   clean up scanned PDFs and phone photos, e.g. in Zotero's storage folder
             (cleaned copies by default; replacing originals keeps a backup of each)
   Models    which local models are downloaded, and whether an NVIDIA card is attached
@@ -42,6 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import osdep  # noqa: E402  (first: puts the bundled programs on PATH)
 import models  # noqa: E402,F401
+import photos  # noqa: E402
 import process  # noqa: E402
 import refs  # noqa: E402
 
@@ -256,6 +260,7 @@ class Book:
         with self.lock:
             if self.retake is not None:
                 n, self.retake = self.retake, None
+                photos.forget(self.path, n)
                 self._remove_pages(n)
             else:
                 nums = self.shot_numbers()
@@ -582,7 +587,7 @@ table{border-collapse:collapse}td,th{border-bottom:1px solid var(--b);padding:4p
 .sure{font-size:12px;border-radius:4px;padding:1px 6px;white-space:nowrap;border:1px solid var(--b)}.sure.high{background:#2f855a;color:#fff}.sure.check{background:#b45309;color:#fff}.sure.low{background:#c53030;color:#fff}
 #tocrows tr.off .t{opacity:.55}
 </style></head><body>
-<nav><button data-t="scan" class="on">Scan</button><button data-t="library">Library clean-up</button><button data-t="contents">Review</button><button data-t="words">Words</button><button data-t="models">Models</button><button id="quit" style="margin-left:auto">Quit czurscan</button></nav>
+<nav><button data-t="scan" class="on">Scan</button><button data-t="export">Export</button><button data-t="words">Check text</button><button data-t="contents">Review</button><button data-t="library">Library clean-up</button><button data-t="models">Models</button><button id="quit" style="margin-left:auto">Quit czurscan</button></nav>
 
 <div id="scan" class="tab on">
  <div id="left">
@@ -602,6 +607,13 @@ table{border-collapse:collapse}td,th{border-bottom:1px solid var(--b);padding:4p
     <p class="meta">Makes the folder above as a new book from the PDF: page pictures and a copy of the PDF. Your PDF is only read. If it has no text, make the PDF again here to add it.</p>
     <div class="row">PDF <input id="frompdf" size="34" placeholder="~/Downloads/book.pdf"> <button id="fromgo">Make the book</button></div>
     <p class="meta" id="frommsg"></p></details>
+   <details><summary>Start from a folder of photos</summary>
+    <p class="meta">Makes the folder above as a new book from photos with any file names: JPEG, PNG, HEIC (iPhone), TIFF or WebP. Your photos are only read. Folders inside the folder are not included.</p>
+    <div class="row">Photos <input id="phfolder" size="34" placeholder="~/Pictures/book"></div>
+    <div class="row"><label>Order <select id="phorder"><option value="name">file names</option><option value="time">time taken</option></select></label>
+     <label>Page height <input id="phmm" type="number" min="20" max="2000" style="width:5em"> mm</label> <button id="phgo">Make the book</button></div>
+    <p class="meta">Page height is optional. It gives the PDF pages their true size.</p>
+    <p class="meta" id="phmsg"></p></details>
   </div>
   <div id="livemsg" class="row" style="padding:10px;border:1px solid var(--b);border-radius:6px">The live view starts when you press Open.</div>
   <img id="live" alt="Live camera view" style="display:none">
@@ -609,18 +621,9 @@ table{border-collapse:collapse}td,th{border-bottom:1px solid var(--b);padding:4p
   <div id="banner"></div>
   <div class="meta" id="pedal"></div>
   <div>
-    <div class="row"><b>Make the PDF</b></div>
-    <div class="row">
-      <select id="engine"><option value="tesseract">Tesseract (fast)</option><option value="kraken">Kraken, CATMuS-Print (early modern)</option></select>
-      <input id="lang" value="eng" size="8" title="Tesseract languages, e.g. eng+lat">
-      <select id="pdev"><option value="auto">GPU if attached</option><option value="cpu">CPU</option></select>
-      <label><input type="checkbox" id="pdfa" checked> PDF/A</label>
-      <button id="build">Make PDF</button>
-    </div>
     <div class="row"><b>Reading aid</b> <select id="vlmsel" title="Local models in Ollama"></select> <button id="read">Start reading</button></div>
     <div class="meta" id="readmsg"></div>
-    <div class="row"><button id="zot">Send to Zotero</button><span class="meta">Zotero must be open; the item goes into the collection selected there.</span></div>
-    <div class="meta" id="pdfmsg"></div>
+    <div class="row"><button id="goexport">Make the PDF or Word file</button><span class="meta">On the Export tab, when all pages are in.</span></div>
   </div>
  </div>
  <div id="right"><h3 id="title">No book open</h3><div class="meta" id="metaline"></div><div id="shots"></div><div id="dropped" class="meta"></div></div>
@@ -658,18 +661,34 @@ table{border-collapse:collapse}td,th{border-bottom:1px solid var(--b);padding:4p
   <div class="row"><button id="tocprev">Page before</button><button id="tocnext">Page after</button><button id="tocuse">Use this page</button></div></div></div>
 </div>
 
-<div id="words" class="tab"><div class="pad">
- <h3>Doubtful words</h3>
- <p class="meta">Compares the text in the PDF (Tesseract or Kraken) with the reading aid, word by word, for the book that is open on the Scan tab. You decide every difference; nothing is chosen for you. Words that both readings got wrong in the same way cannot be found like this.</p>
- <div class="row"><button class="primary" id="wcompare">Compare the readings</button><button id="wapply">Put the corrections into the PDF</button><label><input type="checkbox" id="wmarks"> also punctuation</label></div>
- <p class="meta" id="wmsg"></p>
- <h3>Word file</h3>
- <p class="meta">Makes a Word file with running text, headings, italics, linked notes and the original page numbers, and a second one that lists every place to check. Places you have not decided above are highlighted.</p>
- <div class="row"><button class="primary" id="xmake">Make the Word file</button>
-  <label>Undecided words: <select id="xuse"><option value="aid">reading aid's</option><option value="pdf">PDF's</option></select></label>
+<div id="export" class="tab"><div class="pad">
+ <p class="meta" id="xbook"></p>
+ <h3>1. PDF</h3>
+ <p class="meta">A searchable PDF of all pages. Make it first: the Word file is made from its text.</p>
+ <div class="row">
+  <select id="engine"><option value="tesseract">Tesseract (fast)</option><option value="kraken">Kraken, CATMuS-Print (early modern)</option></select>
+  <label>Languages <input id="lang" value="eng" size="8" title="Tesseract languages, e.g. eng+lat"></label>
+  <select id="pdev"><option value="auto">GPU if attached</option><option value="cpu">CPU</option></select>
+  <label><input type="checkbox" id="pdfa" checked> PDF/A</label>
+ </div>
+ <div class="row"><button class="primary" id="build">Make PDF</button><button id="zot">Send to Zotero</button><span class="meta">Zotero must be open; the item goes into the collection selected there.</span></div>
+ <p class="meta" id="pdfmsg"></p>
+ <h3>2. Check the text (optional)</h3>
+ <div class="row"><span id="xopen"></span><button id="gocheck">Check text</button></div>
+ <h3>3. Word file</h3>
+ <p class="meta">Running text, headings, italics, linked notes and the original page numbers, and a second file that lists every place to check. Words you have not decided are highlighted.</p>
+ <div class="row"><label>Undecided words: <select id="xuse"><option value="aid">reading aid's</option><option value="pdf">PDF's</option></select></label>
   <label>Underlining: <select id="xunder"><option value="auto">italics if typewritten</option><option value="italics">means italics</option><option value="ignore">ignore</option></select></label>
   <label>Languages for the spelling list <input id="xlang" value="eng" size="8"></label></div>
+ <div class="row"><button class="primary" id="xmake">Make the Word file</button></div>
  <p class="meta" id="xmsg"></p>
+</div></div>
+
+<div id="words" class="tab"><div class="pad">
+ <h3>Check the doubtful words</h3>
+ <p class="meta">Compares the text in the PDF (Tesseract or Kraken) with the reading aid, word by word, for the book that is open on the Scan tab. You decide every difference; nothing is chosen for you. Words that both readings got wrong in the same way cannot be found like this.</p>
+ <div class="row"><button class="primary" id="wcompare">Compare the readings</button><button id="wapply">Put the corrections into the PDF</button><button id="wexport">Make the Word file</button><label><input type="checkbox" id="wmarks"> also punctuation</label></div>
+ <p class="meta" id="wmsg"></p>
  <div id="wbox" style="display:none">
   <div class="row"><button id="wprev">Page before</button><select id="wpage"></select><button id="wnext">Page after</button><button id="wopen">Next page with open places</button></div>
   <div class="row"><span class="meta">All open places on this page:</span> <button id="walla">keep the PDF text</button><button id="wallb">take the reading aid</button></div>
@@ -857,11 +876,12 @@ const wAll=c=>{const o=W.items.filter(i=>!i.choice).length;if(o&&confirm((c==='a
 $('walla').onclick=()=>wAll('a');$('wallb').onclick=()=>wAll('b');
 $('wcompare').onclick=async()=>{$('wmsg').textContent='Comparing...';const r=await post('/api/words/compare');if(r.error){$('wmsg').textContent=r.error[0].toUpperCase()+r.error.slice(1)+'.';return;}wLoad(0);};
 $('wapply').onclick=async()=>{$('wapply').disabled=true;$('wmsg').textContent='Putting them in and checking...';try{const r=await post('/api/words/apply');if(!r.error)await wLoad(wAt,true);$('wmsg').textContent=r.error?'Not saved: '+r.error+'.':`Corrections now in the PDF's text: ${r.changes}, on ${r.pages} page${r.pages===1?'':'s'}. The pictures are unchanged. ${r.open} places are still open and keep the text they had. The PDF from before is kept in the book's check folder.`;}finally{$('wapply').disabled=false;}};
-let xTimer=0;
+let xTimer=0,xBusy=false,hasBook=false;
 async function xLook(){
   const r=await (await fetch('/api/word')).json(),j=r.job;clearTimeout(xTimer);
-  const busy=j.state==='running';$('xmake').disabled=busy;$('fromgo').disabled=busy;
+  const busy=j.state==='running';xBusy=busy;$('xmake').disabled=busy||!hasBook;$('fromgo').disabled=$('phgo').disabled=busy;
   if(j.kind==='book'){$('frommsg').textContent=busy?j.message+'...':j.state==='error'?j.message:j.state==='done'?`${j.result.pages} pages are ready. `+(j.result.text?'Press Open with "No scanner".':'The PDF has no text: press Open with "No scanner", then make the PDF.'):'';}
+  if(j.kind==='photos')$('phmsg').textContent=busy?j.message+'...':j.state==='error'?j.message:j.state==='done'?j.result.note+' Now press Open with "No scanner".':'';
   const L=r.last,m=$('xmsg');m.textContent='';
   if(j.kind==='word'&&j.here&&j.state!=='done')m.textContent=busy?j.message+'...':j.message;
   else if(L){m.append(mk('a',{href:'/word/text',textContent:L.text}),' and ',mk('a',{href:'/word/report',textContent:L.report}),` (${L.made}): ${L.words} words, ${L.notes} notes. To check: ${L.open} undecided words, ${L.notes_check} note numbers, ${L.italics_check} italics, ${L.headings_check} headings.`+(L.typed?' Underlining was taken as italics.':'')+' Both are in the book folder.');}
@@ -869,7 +889,16 @@ async function xLook(){
 }
 $('xmake').onclick=async()=>{const r=await post('/api/word/start',{use:$('xuse').value,underline:$('xunder').value,lang:$('xlang').value.trim()});if(r.error){$('xmsg').textContent=r.error[0].toUpperCase()+r.error.slice(1)+'.';return;}xLook();};
 $('fromgo').onclick=async()=>{const r=await post('/api/from-pdf',{pdf:$('frompdf').value.trim(),book:$('bookdir').value.trim()});if(r.error){$('frommsg').textContent=r.error[0].toUpperCase()+r.error.slice(1)+'.';return;}$('scanner').value='none';$('scanner').dispatchEvent(new Event('change'));xLook();};
-document.querySelector('nav button[data-t=words]').addEventListener('click',()=>{wLoad(undefined,true);if(!$('xlang').dataset.set){$('xlang').dataset.set=1;$('xlang').value=$('lang').value;}xLook();});
+$('phgo').onclick=async()=>{const r=await post('/api/from-photos',{folder:$('phfolder').value.trim(),book:$('bookdir').value.trim(),order:$('phorder').value,height:$('phmm').value});if(r.error){$('phmsg').textContent=r.error[0].toUpperCase()+r.error.slice(1)+'.';return;}$('scanner').value='none';$('scanner').dispatchEvent(new Event('change'));xLook();};
+const go=t=>document.querySelector('nav button[data-t='+t+']').click();
+$('goexport').onclick=$('wexport').onclick=()=>go('export');$('gocheck').onclick=()=>go('words');
+async function xOpen(){
+  const r=await (await fetch('/api/words')).json();
+  $('xopen').textContent=r.error?'':!r.ready?'Not checked yet. This needs the PDF and the reading aid (Scan tab).':r.totals.open_words?r.totals.open_words+' word'+(r.totals.open_words>1?'s are':' is')+' still undecided.':'No undecided words are left.';
+}
+$('lang').addEventListener('input',()=>{if(!$('xlang').dataset.set)$('xlang').value=$('lang').value;});$('xlang').addEventListener('input',()=>{$('xlang').dataset.set=1;});
+document.querySelector('nav button[data-t=words]').addEventListener('click',()=>wLoad(undefined,true));
+document.querySelector('nav button[data-t=export]').addEventListener('click',()=>{xOpen();xLook();});
 document.addEventListener('keydown',e=>{
   if(!W||!$('words').classList.contains('on')||e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)&&document.activeElement.type!=='checkbox')return;
   const v=wShown();if(!v.length)return;const k=v[Math.min(wCur,v.length-1)][1];
@@ -877,7 +906,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='3')document.querySelectorAll('#wlist .w')[wCur].querySelector('input').focus();
   else if(e.key==='ArrowDown'&&wCur<v.length-1){wCur++;wMark();}else if(e.key==='ArrowUp'&&wCur>0){wCur--;wMark();}else return;
   e.preventDefault();});
-let tocJob='';
+let tocJob='',pdfWas='';
 let reading=false,readErr='';
 let last='',streaming=false,openError='';
 async function refresh(){
@@ -898,6 +927,7 @@ async function refresh(){
   const lm=s.camera?s.camera_note:b?'This book was opened without a scanner. To scan more pages, quit czurscan and open the book with one.':(openError?'The camera did not open: '+openError:'The live view starts when you press Open.');
   $('livemsg').textContent=lm;$('livemsg').style.display=lm?'':'none';
   cap.disabled=capturing||!s.camera;cap.title=s.camera?'':b?'No scanner':'Open a book first';
+  hasBook=!!b;$('build').disabled=$('zot').disabled=!b;$('xmake').disabled=xBusy||!b;$('xbook').textContent=b?'Book: '+b.book:'Open a book on the Scan tab first.';
   if(!b){$('title').textContent='No book open';if(Date.now()-lastScan>3000)scan();return;}
   const key=JSON.stringify(b)+s.pedal; if(key===last) return; last=key;
   $('title').textContent=b.book+' \u2013 '+b.shots.length+' shots';
@@ -919,7 +949,7 @@ async function refresh(){
   $('dropped').innerHTML=b.dropped.length?'Dropped: '+b.dropped.map(n=>`${n} <button onclick="act('restore',${n})">Restore</button>`).join(' '):'';
   const rd=b.reading;reading=rd.running;$('read').textContent=rd.running?'Stop reading':rd.read+rd.blank>0&&rd.read+rd.blank<rd.pages?'Go on reading':'Start reading';
   $('readmsg').innerHTML=esc(readErr?readErr[0].toUpperCase()+readErr.slice(1)+'.':rd.running?rd.line+' with '+(rd.model||'the model')+'. Last: '+rd.note:rd.model?(/not |Stopped|Not /.test(rd.note)?rd.note:rd.line+' with '+rd.model+'.'):'A local vision model writes a second transcription. It takes minutes per page, saves each page, and can be stopped at any time. It can guess words, so it never goes into the PDF.')+(rd.exists?' <a href="/reading.txt" target="_blank">Open the text</a>':'');
-  const p=b.pdf; $('pdfmsg').innerHTML=esc(p.message||'')+(p.exists&&p.state!=='running'?' <a href="/book.pdf" target="_blank">Open PDF</a>':'')+(p.toc&&p.state!=='running'?` <button onclick="document.querySelector('nav button[data-t=contents]').click();tocOpen('${p.toc}')">Review</button>`:'');
+  const p=b.pdf; if(pdfWas!==p.state){pdfWas=p.state;if($('export').classList.contains('on'))xOpen();} $('pdfmsg').innerHTML=esc(p.message||'')+(p.exists&&p.state!=='running'?' <a href="/book.pdf" target="_blank">Open PDF</a>':'')+(p.toc&&p.state!=='running'?` <button onclick="document.querySelector('nav button[data-t=contents]').click();tocOpen('${p.toc}')">Review</button>`:'');
 }
 setInterval(refresh,1000); refresh();
 </script></body></html>"""
@@ -949,7 +979,7 @@ class App:
         if self.job.state == "running":
             out.append(self.job.title)
         if "wordout" in sys.modules and sys.modules["wordout"].JOB["state"] == "running":
-            out.append("making a Word file" if sys.modules["wordout"].JOB["kind"] == "word" else "making a book from a PDF")
+            out.append({"word": "making a Word file", "photos": "making a book from photos"}.get(sys.modules["wordout"].JOB["kind"], "making a book from a PDF"))
         if "doubt" in sys.modules and getattr(sys.modules["doubt"], "BUSY", False):
             out.append("putting corrections into the PDF")
         if "toc" in sys.modules and sys.modules["toc"].SAVING.locked():
@@ -1144,6 +1174,30 @@ def make_handler(app, local_only):
                         return self._send(400, {"error": "give the PDF and a new folder"})
                     try:
                         wordout.start("book", os.path.abspath(os.path.expanduser(dst)), lambda say: wordout.from_pdf(src, dst, say))
+                    except wordout.CannotExport as e:
+                        return self._send(409, {"error": str(e)})
+                    return self._send(200, {"ok": True})
+                if p == "/api/from-photos":
+                    import wordout
+                    src, dst = str(body.get("folder") or ""), str(body.get("book") or "")
+                    if not src or not dst:
+                        return self._send(400, {"error": "give the folder of photos and a new folder for the book"})
+                    order = "time" if body.get("order") == "time" else "name"
+                    try:
+                        height = float(body.get("height") or 0)
+                    except ValueError:
+                        height = -1
+                    if height and not 20 <= height <= 2000:
+                        return self._send(400, {"error": "the page height must be between 20 and 2000 mm"})
+
+                    def work(say):
+                        try:
+                            res = photos.make_book(src, dst, order, height, say)
+                        except photos.CannotImport as e:
+                            raise wordout.CannotExport(str(e)) from None
+                        return {**res, "note": photos.notes(res)}
+                    try:
+                        wordout.start("photos", os.path.abspath(os.path.expanduser(dst)), work)
                     except wordout.CannotExport as e:
                         return self._send(409, {"error": str(e)})
                     return self._send(200, {"ok": True})

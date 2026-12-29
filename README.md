@@ -6,20 +6,22 @@ Everything runs on your own computer: no page is ever sent to an online service.
 ![Scan tab](docs/scan.png)
 
 - **Scan**: live view, capture with the pedal, the space bar or a button. Every shot is flattened, split into two
-  pages, straightened and evenly lit while you turn to the next page.
-- **Library clean-up**: the same for PDFs you already have, such as phone photos of book pages, or a Zotero library.
+  pages, straightened and evenly lit while you turn to the next page. Or start from a PDF or a folder of photos.
+- **Export**: makes the searchable PDF, and a Word file with footnotes, headings and italics.
+- **Check text**: compares two readings of the text and lets you decide the doubtful words.
 - **Review**: warns about missing, doubled or misplaced pages, and prepares a clickable table of contents.
-- **Words**: compares two readings of the text, lets you decide the doubtful words, and makes a Word file with
-  footnotes, headings and italics.
+- **Library clean-up**: the same for many PDFs at once, such as phone photos of book pages, or a Zotero library.
 - **Models**: what is installed, and optional extras.
 
-| Library clean-up | Review |
+| Export | Check text |
 |---|---|
-| ![Library clean-up tab](docs/library.png) | ![Review tab](docs/review.png) |
-| **Words** | **Models** |
-| ![Words tab](docs/words.png) | ![Models tab](docs/models.png) |
+| ![Export tab](docs/export.png) | ![Check text tab](docs/words.png) |
+| **Review** | **Library clean-up** |
+| ![Review tab](docs/review.png) | ![Library clean-up tab](docs/library.png) |
+| **Models** | |
+| ![Models tab](docs/models.png) | |
 
-(The pictures show a made-up book with text from Elizabeth Gaskell's *Cranford*, 1853.)
+(The pictures show a made-up book with text from Elizabeth Gaskell's *Cranford*, 1853, and made-up reading mistakes.)
 
 ## Install
 
@@ -94,7 +96,7 @@ It opens in your browser on port 8765, or the next free port if that is taken, a
 (`--port N` uses exactly that port). If czurscan is already running, `czurscan` opens that one.
 The applications menu starts it without a terminal: stop it with **Quit czurscan** in the page (closing the tab
 leaves it running). Its messages go to `czurscan.log` in the state folder (Linux: `~/.local/state/czurscan`, macOS: `~/Library/Application Support/czurscan/state`, Windows: `%LOCALAPPDATA%\\czurscan\\state`). "Redo shot" makes the next capture replace that shot; "Drop" moves it to
-`BOOK/dropped/` (Restore brings it back); "Make PDF" runs `ocr.py` on the pages that are left. It listens
+`BOOK/dropped/` (Restore brings it back); "Make PDF" (Export tab) runs `ocr.py` on the pages that are left. It listens
 on this computer only; `--host 0.0.0.0` opens it to your home network, with no password.
 
 Result: `BOOK/raw/` (untouched camera files, keep these), `BOOK/pages/` (clean pages),
@@ -103,6 +105,20 @@ split point, deskew angle, flattening used, fingers removed, errors).
 
 Re-run any step later: `python3 process.py run BOOK --force --colour grey`,
 `python3 ocr.py BOOK --engine kraken`.
+
+## Starting from a folder of photos
+
+On the Scan tab, type a new folder for the book, open "Start from a folder of photos", give the folder with the photos and
+press "Make the book". Then press Open with "No scanner"; the pages are processed as if they had been scanned.
+
+- JPEG, PNG, HEIC (iPhone), TIFF and WebP, with any file names. A photo can show one page or two.
+- The order is that of the file names, with 2 before 10, or the time the photos were taken. If the two differ, you are told.
+- The photos are only read. Copies go to `BOOK/raw/`, and `BOOK/from-photos.json` lists which photo became which page.
+- A photo does not say how large the page was. Give the page height in mm for true page sizes in the PDF; otherwise
+  300 dots per inch are assumed, which changes only the size of the PDF's pages.
+- Photos have to be upright. A dark, plain background helps to find the page.
+
+By hand: `python3 photos.py FOLDER BOOK`, then `python3 process.py run BOOK` and `python3 ocr.py BOOK`.
 
 ## Archive references, PDF/A and Zotero
 
@@ -159,7 +175,7 @@ from there. Another model, model version or setting gets its own folder, so read
 again only if its picture changed. Blank pages are skipped. It stops by itself when less than 6 GB of memory is left.
 To go on with an old book, choose "No scanner, just open the book". By hand: `python3 readaid.py BOOK`.
 
-## Doubtful words (Words tab)
+## Doubtful words (Check text tab)
 
 With a PDF and a reading aid for the book that is open, Compare lines up both texts word by word and shows every
 difference beside its place in the page picture. Choose the PDF's text (key 1), the reading aid (2) or type it (3);
@@ -169,7 +185,7 @@ refused if a picture would change; the PDF from before stays in `BOOK/check/befo
 your corrections is also written to `BOOK/<name>.corrected.txt`. If you make the PDF again, compare again: decisions are
 kept where the place is the same. Mistakes that both readings share cannot be found this way.
 
-## Word file (Words tab)
+## Word file (Export tab)
 
 "Make the Word file" writes `BOOK/<name>.docx` and `BOOK/<name> - report.docx`. The text is the PDF's text with your
 decisions; undecided places use the reading aid's words (or the PDF's) and are yellow, with a comment that has both readings.

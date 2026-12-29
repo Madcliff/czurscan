@@ -2,6 +2,7 @@
 numpy
 opencv-python-headless
 pillow
+pillow-heif
 onnxruntime
 img2pdf
 reportlab

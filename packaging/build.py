@@ -24,7 +24,7 @@ WIN, MAC = os.name == "nt", sys.platform == "darwin"
 VERSION = open(os.path.join(ROOT, "VERSION")).read().strip()
 CONDA = os.environ.get("CONDA_EXE", "conda")
 
-SPECS = ["python=3.13", "numpy", "py-opencv=*=headless*", "ffmpeg=*=lgpl*", "pillow", "reportlab", "pikepdf", "img2pdf",
+SPECS = ["python=3.13", "numpy", "py-opencv=*=headless*", "ffmpeg=*=lgpl*", "pillow", "pillow-heif", "reportlab", "pikepdf", "img2pdf",
          "ocrmypdf", "fpdf2", "uharfbuzz", "pypdfium2", "pydantic",   # some builds of ocrmypdf do not ask for these
          "tesseract", "poppler", "ghostscript", "onnxruntime", "psutil", "ollama", "pip"]
 # Windows: OpenBLAS instead of Intel's MKL, which is not free software and much larger.

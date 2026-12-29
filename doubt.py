@@ -318,7 +318,7 @@ def choose_page(book, page, choice):
 
 
 def view(book, page):
-    """What the Words tab shows: the totals, open places per page, and one page with its places."""
+    """What the Check text tab shows: the totals, open places per page, and one page with its places."""
     data = load(book)
     if data is None:
         return {"ready": False}

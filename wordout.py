@@ -4,7 +4,7 @@
   python3 wordout.py BOOK                    # BOOK/BOOK.docx and "BOOK/BOOK - report.docx"
   python3 wordout.py --from-pdf FILE.pdf NEWBOOK   # make a book folder from a PDF that exists (the PDF is only read)
 
-The text is the one in the book's PDF with the decisions from the Words tab. Where the two readings differ and nothing
+The text is the one in the book's PDF with the decisions from the Check text tab. Where the two readings differ and nothing
 was decided, the reading aid's words are used (or the PDF's: --open pdf); each such place is highlighted, has a comment
 with both readings, and is listed in the report. Italics and notes that rest on weak evidence are highlighted as well.
 """
@@ -1253,7 +1253,7 @@ def from_pdf(src, book, say=lambda s: None):
     return {"pages": len(words), "text": has, "book": book}
 
 
-# One job at a time for the app: a Word file, or a book folder from a PDF
+# One job at a time for the app: a Word file, or a book folder from a PDF or from photos
 JOB = {"kind": None, "state": "idle", "message": "", "book": None, "result": None}
 _LOCK = threading.Lock()
 

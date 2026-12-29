@@ -33,6 +33,7 @@ sys.path.insert(0, HERE)
 import laser  # noqa: E402
 import models  # noqa: E402
 import osdep  # noqa: E402
+import photos  # noqa: E402
 
 # Calibration is per user: the installed app folder is not writable. A file beside the scripts still counts.
 CONFIG = os.path.join(osdep.CONFIG, "scanner_config.json")
@@ -204,7 +205,9 @@ def process_shot(page_path, laser_path, out_dir, args, cfg, log):
     if img is None:
         raise ValueError("cannot read " + page_path)
     raw_w = img.shape[1]
-    dpi = args.dpi or int(round(raw_w / (args.field_width_mm / 25.4)))
+    # How wide a camera's view was is known for a scanner, not for a phone photo (photos.py).
+    page_mm = photos.page_height(args.book, stem)
+    dpi = args.dpi or (300 if page_mm is not None else int(round(raw_w / (args.field_width_mm / 25.4))))
     info = {"shot": os.path.basename(page_path), "dpi": dpi}
 
     box = bright_box(img)
@@ -245,6 +248,8 @@ def process_shot(page_path, laser_path, out_dir, args, cfg, log):
             import learned_dewarp
             page = learned_dewarp.dewarp(page, args.model)
             flattened_by = "model"
+        if page_mm and not args.dpi:
+            dpi = info["dpi"] = max(72, int(round(page.shape[0] / (page_mm / 25.4))))
         angle = deskew_angle(page)
         page = rotate(page, angle)
         fm = finger_mask(page) if args.fingers else np.zeros(page.shape[:2], np.uint8)
@@ -360,7 +365,7 @@ def build_parser():
         p.add_argument("--colour", choices=["colour", "grey", "bw"], default="colour")
         p.add_argument("--no-fingers", dest="fingers", action="store_false")
         p.add_argument("--quality", type=int, default=90)
-        p.add_argument("--dpi", type=int, default=0, help="default: from --field-width-mm")
+        p.add_argument("--dpi", type=int, default=0, help="default: from --field-width-mm; 300 for photos")
         p.add_argument("--field-width-mm", type=float, default=420.0,
                        help="width of the camera's view on the mat (A3 landscape is about 420)")
         p.add_argument("--laser-gain", type=float, default=1.5, help="until calibrated")
